@@ -276,7 +276,13 @@ class NetworkManager:
                 if self.fast_dhcp:
                     try:
                         with open(self.DHCLIENT_FAST_CONF, "w") as cf:
-                            cf.write("initial-interval 1;\nbackoff-cutoff 3;\ntimeout 25;\n")
+                            # -cf replaces /etc/dhcp/dhclient.conf entirely, so request
+                            # DNS explicitly or resolv.conf can end up empty (#640).
+                            cf.write(
+                                "initial-interval 1;\nbackoff-cutoff 3;\ntimeout 25;\n"
+                                "request subnet-mask, broadcast-address, routers, "
+                                "domain-name, domain-name-servers, domain-search;\n"
+                            )
                         cf_args = ["-cf", self.DHCLIENT_FAST_CONF]
                     except Exception as e:
                         self.logger.debug(f"dhclient cf write failed: {e}")
