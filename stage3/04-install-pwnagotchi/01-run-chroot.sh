@@ -11,13 +11,12 @@ make install
 cd /opt
 rm -r lg.zip lg/
 
-if [ ! -d pwnagotchi ]; then
+# local fork: the source was copied in by 00-run.sh, only clone as a fallback
+if [ ! -f /opt/pwnagotchi/pyproject.toml ]; then
+    rm -rf /opt/pwnagotchi
     git clone https://github.com/jayofelony/pwnagotchi.git
-    cd pwnagotchi/
-else
-    cd /opt/pwnagotchi/
-    git pull
 fi
+cd /opt/pwnagotchi/
 if [ -d /opt/.pwn ]; then
     rm -r /opt/.pwn
 fi
