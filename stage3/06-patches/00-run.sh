@@ -15,6 +15,8 @@ install -v -m 755 files/pwnagotchi-launcher "${ROOTFS_DIR}/usr/bin/pwnagotchi-la
 install -v -m 755 files/pwnlib "${ROOTFS_DIR}/usr/bin/pwnlib"
 install -v -m 755 files/auto-update.sh "${ROOTFS_DIR}/usr/bin/auto-update.sh"
 install -v -m 755 files/brcmfmac-watchdog.sh "${ROOTFS_DIR}/usr/bin/brcmfmac-watchdog.sh"
+install -v -d "${ROOTFS_DIR}/usr/lib/pwnagotchi"
+install -v -m 755 files/rpi-usb-gadget-guard "${ROOTFS_DIR}/usr/lib/pwnagotchi/rpi-usb-gadget-guard"
 
 # /etc/
 echo -e "\e[32m### Installing /etc/ files ###\e[0m"

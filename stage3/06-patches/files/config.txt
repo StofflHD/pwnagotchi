@@ -44,8 +44,13 @@ otg_mode=1
 dtoverlay=dwc2,dr_mode=host
 
 # RPi settings per device
+# dwc2 (USB OTG, needed for the USB gadget connection) only on boards whose
+# USB port is a real OTG port. On the Pi 1/2/3B/3B+ the single USB controller
+# also carries the onboard Ethernet + USB hub, so dwc2/gadget mode there kills
+# Ethernet and all USB ports - they keep the default dwc_otg host driver.
 [pi0]
 dtoverlay=spi0-2cs
+dtoverlay=dwc2
 #dtoverlay=disable-wifi
 
 [pi3]
@@ -54,10 +59,12 @@ dtoverlay=spi0-2cs
 
 [pi4]
 dtoverlay=spi0-2cs
+dtoverlay=dwc2
 #dtoverlay=disable-wifi
 
 [pi5]
 dtoverlay=spi0-2cs
+dtoverlay=dwc2
 #dtoverlay=disable-wifi
 
 [all]
@@ -65,5 +72,4 @@ dtparam=i2c1=on
 dtparam=i2c_arm=on
 dtparam=spi=on
 gpu_mem=1
-dtoverlay=dwc2
 enable_uart=1

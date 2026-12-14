@@ -1,0 +1,20 @@
+#!/bin/sh
+# Installed as /usr/bin/rpi-usb-gadget via dpkg-divert; the packaged script
+# lives at /usr/bin/rpi-usb-gadget.real.
+#
+# cloud-init's raspberry_pi module runs "rpi-usb-gadget on -f" on first boot
+# (user-data: enable_usb_gadget: true) on every model and then reboots. On
+# boards where the only USB controller also carries the onboard Ethernet and
+# USB hub (Pi 1 B/B+, Pi 2 B, Pi 3 B/B+) that forces it into peripheral mode
+# and Ethernet + every USB port are gone after the reboot, so a headless Pi 3B
+# becomes unreachable. Refuse "on" there and make sure gadget mode is off.
+REAL=/usr/bin/rpi-usb-gadget.real
+
+model="$(tr -d '\0' < /proc/device-tree/model 2>/dev/null)"
+if [ "$1" = "on" ] && printf '%s' "$model" | grep -qE '^Raspberry Pi ([123] )?Model B'; then
+    echo "rpi-usb-gadget: '$model' has no usable USB OTG port (Ethernet/USB hub share the controller), keeping USB host mode" >&2
+    shift
+    exec "$REAL" off "$@"
+fi
+
+exec "$REAL" "$@"

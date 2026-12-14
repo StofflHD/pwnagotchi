@@ -5,6 +5,10 @@ chmod +x /usr/bin/*
 chmod +x /usr/local/bin/*
 chmod +x /etc/update-motd.d/*
 
+echo -e "\e[32m### Guarding rpi-usb-gadget on boards without USB OTG ###\e[0m"
+dpkg-divert --local --add --rename --divert /usr/bin/rpi-usb-gadget.real /usr/bin/rpi-usb-gadget
+install -m 755 /usr/lib/pwnagotchi/rpi-usb-gadget-guard /usr/bin/rpi-usb-gadget
+
 echo -e "\e[32m### Enabling services ###\e[0m"
 systemctl enable bettercap pwngrid-peer pwnagotchi bluetooth.service auto-update.timer brcmfmac-watchdog.service
 systemctl disable wpa_supplicant apt-daily-upgrade.service apt-daily-upgrade.timer apt-daily.service apt-daily.timer
