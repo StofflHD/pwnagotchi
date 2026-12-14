@@ -77,12 +77,26 @@ class Client(object):
         #         await asyncio.sleep(sleep_time)
         #         continue
 
-        # restarted every time the connection fails
+        # bettercap's local websocket can drop on its own for a second or two
+        # (abnormal close 1006 / unexpected EOF) when the wifi driver stalls
+        # under injection load - common on weak onboard chipsets like the
+        # BCM43430 (Pi 3B, Pi Zero W/2 W). bettercap itself stays up and the
+        # socket reconnects on the next try. The old handler restarted the
+        # whole pwnagotchi process on the FIRST OSError, which turned those
+        # transient hiccups into a restart every few minutes. Instead,
+        # reconnect with backoff and only give up (restart) once the endpoint
+        # has been unreachable for many consecutive attempts in a row - which
+        # is what a genuinely dead bettercap looks like, and which a reconnect
+        # cannot fix. A single successful connect resets the counter.
+        reconnect_failures = 0
+        max_reconnect_failures = 15
         while True:
             logging.info("[bettercap] creating new websocket...")
             try:
                 async with websockets.connect(s, ping_interval=ping_interval, ping_timeout=ping_timeout,
                                               max_queue=max_queue) as ws:
+                    # the endpoint answered, so it is alive again: forget past failures
+                    reconnect_failures = 0
                     # listener loop
                     while True:
                         try:
@@ -102,15 +116,17 @@ class Client(object):
                                 logging.warning('[bettercap] ping error - retrying connection in {} sec'.format(sleep_time))
                                 await asyncio.sleep(sleep_time)
                                 break
-            except ConnectionRefusedError:
+            except (ConnectionRefusedError, OSError) as e:
+                reconnect_failures += 1
                 sleep_time = min_sleep + max_sleep*random.random()
-                logging.warning('[bettercap] nobody seems to be listening at the bettercap endpoint...')
-                logging.warning('[bettercap] retrying connection in {} sec'.format(sleep_time))
+                logging.warning('[bettercap] endpoint unreachable (%s), reconnect %d/%d in %.1f sec ...',
+                                type(e).__name__, reconnect_failures, max_reconnect_failures, sleep_time)
+                if reconnect_failures >= max_reconnect_failures:
+                    logging.error('[bettercap] endpoint unreachable for %d attempts in a row, restarting ...',
+                                  reconnect_failures)
+                    pwnagotchi.restart("AUTO")
                 await asyncio.sleep(sleep_time)
                 continue
-            except OSError:
-                logging.warning('connection to the bettercap endpoint failed...')
-                pwnagotchi.restart("AUTO")
 
     def run(self, command, verbose_errors=True):
         while True:
