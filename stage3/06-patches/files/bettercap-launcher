@@ -9,8 +9,48 @@ if is_crypted_mode; then
   done
 fi
 
-reload_brcm
-start_monitor_interface
+# On the very first bettercap start of a boot the kernel has only just
+# probed brcmfmac, so an unconditional reload_brcm() here is pointless and
+# on BCM43430/1 boards (Pi 3B, Pi Zero 2 W) has been reproduced to crash the
+# firmware and knock the chip off the SDIO bus right after wlan0mon is
+# created (issue #618: brcmf_fw_crashed / mmc1 bad CIS tuple / error -22).
+# So on cold boot: wait for the kernel-created wlan0, let the firmware
+# settle, and create wlan0mon without reloading the driver. Only fall back
+# to a reload if that fails.
+#
+# Later starts in the same boot (systemd Restart=always, fix_services.py,
+# brcmfmac-watchdog.sh's BCDC-timeout recovery) keep the old behaviour and
+# do reload the driver, since that reload is exactly the recovery they rely
+# on. The marker lives in /run, which is a tmpfs and is cleared on boot.
+BOOT_MARKER="/run/pwnagotchi-bettercap-started"
+
+if [ ! -e "$BOOT_MARKER" ]; then
+  touch "$BOOT_MARKER"
+  monitor_ok=0
+  if wait_for_interface wlan0 60; then
+    sleep 3
+    iw dev wlan0 set power_save off 2>/dev/null
+    if start_monitor_interface; then
+      # make sure wlan0mon actually stays up instead of the firmware
+      # crashing right after monitor mode was enabled
+      sleep 5
+      if is_interface_up wlan0mon; then
+        monitor_ok=1
+      else
+        echo "bettercap-launcher: wlan0mon went down right after creation, reloading driver" >&2
+      fi
+    fi
+  else
+    echo "bettercap-launcher: wlan0 did not appear on cold boot, reloading driver" >&2
+  fi
+  if [ "$monitor_ok" -ne 1 ]; then
+    reload_brcm
+    start_monitor_interface
+  fi
+else
+  reload_brcm
+  start_monitor_interface
+fi
 
 if is_auto_mode_no_delete; then
   /usr/local/bin/bettercap -no-colors -caplet pwnagotchi-auto -iface wlan0mon
