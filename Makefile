@@ -119,6 +119,10 @@ headless: nexmon-dkms
 	[ -d pi-gen-32bit ] || git clone "https://github.com/jayofelony/pi-gen.git" pi-gen-32bit
 	[ -d pi-gen-32bit ] && cd pi-gen-32bit && git pull
 	rm -rf pi-gen-32bit/stage2/EXPORT_IMAGE
+	# pi-gen reserves only 20% + 200 MB on top of the apparent rootfs size, which
+	# is too little for this rootfs (many small files) plus the apt update that
+	# export-image runs: raise the fixed part to 1 GB
+	sed -i "s|+ 200 \* 1024 \* 1024)|+ 1024 * 1024 * 1024)|" pi-gen-32bit/export-image/prerun.sh
 	sed -i "s|WORK_DIR=.*|WORK_DIR=\"$(BUILD_HOME)/work-32bit\"|" config-32bit
 	sed -i "s|DEPLOY_DIR=.*|DEPLOY_DIR=\"$(IMAGE_DIR)\"|" config-32bit
 	sudo ./pi-gen-32bit/build.sh -c config-32bit
@@ -130,6 +134,10 @@ headless: nexmon-dkms
 	[ -d pi-gen-64bit ] || git clone --branch arm64 "https://github.com/jayofelony/pi-gen.git" pi-gen-64bit
 	[ -d pi-gen-64bit ] && cd pi-gen-64bit && git pull
 	rm -rf pi-gen-64bit/stage2/EXPORT_IMAGE
+	# pi-gen reserves only 20% + 200 MB on top of the apparent rootfs size, which
+	# is too little for this rootfs (many small files) plus the apt update that
+	# export-image runs: raise the fixed part to 1 GB
+	sed -i "s|+ 200 \* 1024 \* 1024)|+ 1024 * 1024 * 1024)|" pi-gen-64bit/export-image/prerun.sh
 	sed -i "s|WORK_DIR=.*|WORK_DIR=\"$(BUILD_HOME)/work-64bit\"|" config-64bit
 	sed -i "s|DEPLOY_DIR=.*|DEPLOY_DIR=\"$(IMAGE_DIR)\"|" config-64bit
 	sudo ./pi-gen-64bit/build.sh -c config-64bit
