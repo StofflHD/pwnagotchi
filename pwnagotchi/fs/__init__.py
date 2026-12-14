@@ -9,7 +9,6 @@ import threading
 import logging
 
 from time import sleep
-from distutils.dir_util import copy_tree
 
 mounts = list()
 
@@ -179,7 +178,7 @@ class MemoryFS:
                     logging.warning("[FS] rsync failed (%s -> %s) with code %d", source, dest, res.returncode)
                     return False
             else:
-                copy_tree(source, dest, preserve_symlinks=True)
+                shutil.copytree(source, dest, symlinks=True, dirs_exist_ok=True)
             subprocess.run(["sync"])
             return True
         return False

@@ -202,6 +202,10 @@ class Agent(Client, Automata, AsyncAdvertiser):
 
     def get_access_points(self):
         whitelist = self._config['main']['whitelist']
+        # SSIDs are case-sensitive, MACs are not: compare MAC entries
+        # lowercased so an uppercase MAC in config.toml still protects the AP
+        # (issue #633).
+        whitelist_lower = [str(entry).lower() for entry in whitelist]
         aps = []
         try:
             s = self.session()
@@ -211,7 +215,7 @@ class Agent(Client, Automata, AsyncAdvertiser):
             for ap in s['wifi']['aps']:
                 if ap['encryption'] == '' or ap['encryption'] == 'OPEN':
                     continue
-                elif ap['hostname'] in whitelist or ap['mac'][:13].lower() in whitelist or ap['mac'].lower() in whitelist:
+                elif ap['hostname'] in whitelist or ap['mac'][:13].lower() in whitelist_lower or ap['mac'].lower() in whitelist_lower:
                     continue
                 elif ap['channel'] not in self._supported_channels:
                     # a beacon can report any channel number it wants (seen
